@@ -49,6 +49,7 @@ async function sync() {
   console.log('[Spotify Stats Sync] Fetching artist embed for token...');
   let followers = null;
   let monthlyListeners = null;
+  let topCities = null;
 
   try {
     const artistHtml = await get(`https://open.spotify.com/embed/artist/${artistId}`);
@@ -81,8 +82,12 @@ async function sync() {
       if (res && res.data && res.data.artist && res.data.artist.stats) {
         followers = res.data.artist.stats.followers;
         monthlyListeners = res.data.artist.stats.monthlyListeners;
+        topCities = res.data.artist.stats.topCities;
         console.log(`[Spotify Stats Sync] Live followers: ${followers}`);
         console.log(`[Spotify Stats Sync] Live monthly listeners: ${monthlyListeners}`);
+        if (topCities && topCities.items) {
+          console.log(`[Spotify Stats Sync] Live top cities fetched: ${topCities.items.length}`);
+        }
       }
     }
   } catch (e) {
@@ -105,6 +110,19 @@ async function sync() {
       const listenersFormatted = Number(monthlyListeners).toLocaleString('en-US');
       htmlContent = htmlContent.replace(/(<div class="stat-number" id="profile-listeners-count">)[\d,]+(<\/div>)/i, 
         `$1${listenersFormatted}$2`);
+      updated = true;
+    }
+
+    if (topCities && topCities.items) {
+      let citiesHtml = '                      <div class="city-title-label">Top Cities</div>\n';
+      topCities.items.forEach(item => {
+        citiesHtml += `                      <div class="city-item">
+                        <span class="city-name">${item.city}, ${item.country}</span>
+                        <span class="city-count">${Number(item.numberOfListeners).toLocaleString('en-US')} listeners</span>
+                      </div>\n`;
+      });
+      const regexCities = /(<div class="spotify-cities-list" id="profile-cities-list">)[\s\S]*?(<\/div>\s*<!-- Mobile-Only Social Links inside Profile -->)/i;
+      htmlContent = htmlContent.replace(regexCities, `$1\n${citiesHtml}                    $2`);
       updated = true;
     }
 
