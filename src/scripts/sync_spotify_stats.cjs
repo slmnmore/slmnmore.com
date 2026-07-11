@@ -1,8 +1,9 @@
 const fs = require('fs');
 const https = require('https');
+const path = require('path');
 
 const artistId = '3qOKTfKJFcaShWmz7uPysQ';
-const htmlPath = './index.html';
+const htmlPath = path.join(__dirname, '../../index.html');
 
 function get(url) {
   return new Promise((resolve, reject) => {
@@ -95,15 +96,15 @@ async function sync() {
 
     if (followers !== null) {
       const followersFormatted = Number(followers).toLocaleString('en-US');
-      htmlContent = htmlContent.replace(/<div class="stat-number">[\d,]+<\/div>(\s*<div class="stat-label">Followers<\/div>)/i, 
-        `<div class="stat-number">${followersFormatted}</div>$1`);
+      htmlContent = htmlContent.replace(/(<div class="stat-number" id="profile-followers-count">)[\d,]+(<\/div>)/i, 
+        `$1${followersFormatted}$2`);
       updated = true;
     }
 
     if (monthlyListeners !== null) {
       const listenersFormatted = Number(monthlyListeners).toLocaleString('en-US');
-      htmlContent = htmlContent.replace(/<div class="stat-number">[\d,]+<\/div>(\s*<div class="stat-label">Monthly Listeners<\/div>)/i, 
-        `<div class="stat-number">${listenersFormatted}</div>$1`);
+      htmlContent = htmlContent.replace(/(<div class="stat-number" id="profile-listeners-count">)[\d,]+(<\/div>)/i, 
+        `$1${listenersFormatted}$2`);
       updated = true;
     }
 
