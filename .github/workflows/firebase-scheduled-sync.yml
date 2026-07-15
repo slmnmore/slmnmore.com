@@ -6,8 +6,8 @@ on:
       - main
       - master
   schedule:
-    # Runs at 00:00 UTC every day (03:00 Turkish time)
-    - cron: '0 0 * * *'
+    # Runs at 00:00 and 12:00 UTC every day (03:00 and 15:00 Turkish time)
+    - cron: '0 0,12 * * *'
   workflow_dispatch: # Allows manual trigger from GitHub Actions tab
 
 jobs:
