@@ -435,6 +435,55 @@ function startFadeInSequence() {
 }
 
 // --- Player Core Functions ---
+function updateLyricsDisplay() {
+  const track = tracks[currentTrackIndex];
+  let currentLyricText = '';
+
+  const hasNoLyrics = !track.lyrics || track.lyrics.length === 0 || 
+                      (track.lyrics.length === 1 && track.lyrics[0].includes("No lyrics available yet"));
+
+  if (hasNoLyrics) {
+    currentLyricText = "No lyrics available yet.";
+  } else {
+    if (audio.paused) {
+      currentLyricText = "Şarkı oynatılması bekleniyor...";
+    } else {
+      const hasTimestamps = track.lyrics.some(line => line.startsWith('[') && line.includes(']'));
+      if (hasTimestamps) {
+        for (let i = 0; i < track.lyrics.length; i++) {
+          const match = track.lyrics[i].match(/^\[([\d\.:]+)\]\s*(.*)/);
+          if (match) {
+            const timeStr = match[1];
+            const text = match[2];
+            let timeInSecs = 0;
+            if (timeStr.includes(':')) {
+              const parts = timeStr.split(':');
+              timeInSecs = parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
+            } else {
+              timeInSecs = parseFloat(timeStr);
+            }
+            if (audio.currentTime >= timeInSecs) {
+              currentLyricText = text;
+            }
+          }
+        }
+      } else {
+        const percentage = audio.currentTime / audio.duration || 0;
+        const lyricIdx = Math.min(Math.floor(percentage * track.lyrics.length), track.lyrics.length - 1);
+        currentLyricText = track.lyrics[lyricIdx];
+      }
+    }
+  }
+
+  if (lyricLine && lyricLine.textContent !== currentLyricText) {
+    lyricLine.style.opacity = 0;
+    setTimeout(() => {
+      lyricLine.textContent = currentLyricText || '...';
+      lyricLine.style.opacity = 1;
+    }, 200);
+  }
+}
+
 function updatePlayerUI(index) {
   const track = tracks[index];
   playerTitle.textContent = track.title;
@@ -454,7 +503,7 @@ function updatePlayerUI(index) {
     }
   }
   
-  lyricLine.textContent = '';
+  updateLyricsDisplay();
   seekBar.value = 0;
   currentTimeLabel.textContent = '0:00';
   durationTimeLabel.textContent = track.duration;
@@ -905,51 +954,17 @@ function setupEventListeners() {
     currentTimeLabel.textContent = formatTime(audio.currentTime);
 
     // Update scroll lyrics based on track progress
-    const track = tracks[currentTrackIndex];
-    if (track.lyrics && track.lyrics.length > 0) {
-      let currentLyricText = '';
-      const hasTimestamps = track.lyrics.some(line => line.startsWith('[') && line.includes(']'));
-
-      if (hasTimestamps) {
-        for (let i = 0; i < track.lyrics.length; i++) {
-          const match = track.lyrics[i].match(/^\[([\d\.:]+)\]\s*(.*)/);
-          if (match) {
-            const timeStr = match[1];
-            const text = match[2];
-            let timeInSecs = 0;
-            if (timeStr.includes(':')) {
-              const parts = timeStr.split(':');
-              timeInSecs = parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
-            } else {
-              timeInSecs = parseFloat(timeStr);
-            }
-            if (audio.currentTime >= timeInSecs) {
-              currentLyricText = text;
-            }
-          }
-        }
-      } else {
-        const percentage = audio.currentTime / audio.duration;
-        const lyricIdx = Math.min(Math.floor(percentage * track.lyrics.length), track.lyrics.length - 1);
-        currentLyricText = track.lyrics[lyricIdx];
-      }
-
-      if (lyricLine.textContent !== currentLyricText) {
-        lyricLine.style.opacity = 0;
-        setTimeout(() => {
-          lyricLine.textContent = currentLyricText || '...';
-          lyricLine.style.opacity = 1;
-        }, 200);
-      }
-    }
+    updateLyricsDisplay();
   });
 
   audio.addEventListener('play', () => {
     playerWindow.classList.add('is-playing');
+    updateLyricsDisplay();
   });
 
   audio.addEventListener('pause', () => {
     playerWindow.classList.remove('is-playing');
+    updateLyricsDisplay();
   });
 
   audio.addEventListener('loadedmetadata', () => {
