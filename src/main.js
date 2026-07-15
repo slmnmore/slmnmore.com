@@ -446,7 +446,7 @@ function updateLyricsDisplay() {
     currentLyricText = "No lyrics available yet.";
   } else {
     if (audio.paused) {
-      currentLyricText = "Şarkı oynatılması bekleniyor...";
+      currentLyricText = "Waiting for playback...";
     } else {
       const hasTimestamps = track.lyrics.some(line => line.startsWith('[') && line.includes(']'));
       if (hasTimestamps) {
